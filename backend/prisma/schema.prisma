@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id              Int            @id @default(autoincrement())
+  email           String         @unique
+  password        String
+  role            Role           @default(INTERN)
+  createdAt       DateTime       @default(now())
+  comments        Comment[]
+  refreshTokens   RefreshToken[]
+  submissions     Submission[]
+  tasksAsAssignee Task[]         @relation("TaskAssignee")
+  tasksAsCreator  Task[]         @relation("TaskCreator")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  isRevoked Boolean  @default(false)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Task {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String?
+  status      TaskStatus   @default(PENDING)
+  dueDate     DateTime?
+  createdAt   DateTime     @default(now())
+  assigneeId  Int?
+  creatorId   Int
+  comments    Comment[]
+  submissions Submission[]
+  assignee    User?        @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator     User         @relation("TaskCreator", fields: [creatorId], references: [id])
+}
+
+model Submission {
+  id        Int       @id @default(autoincrement())
+  fileUrl   String
+  note      String?
+  status    SubStatus @default(SUBMITTED)
+  createdAt DateTime  @default(now())
+  taskId    Int
+  userId    Int
+  task      Task      @relation(fields: [taskId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+}
+
+model Comment {
+  id        Int      @id @default(autoincrement())
+  content   String
+  createdAt DateTime @default(now())
+  taskId    Int
+  userId    Int
+  internId  Int
+  task      Task     @relation(fields: [taskId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  MENTOR
+  INTERN
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum SubStatus {
+  SUBMITTED
+  REVIEWED
+  REJECTED
+}
